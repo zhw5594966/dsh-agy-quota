@@ -6,6 +6,8 @@
 
 ![Antigravity 额度插件预览](docs/preview.svg)
 
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information. DSH Plugin is an independent community project, not affiliated with DeepSeek AI.
+
 ## 安装 / Install
 
 ### 方式一：通过 CLI 安装（推荐）

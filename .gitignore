@@ -4,3 +4,16 @@ dist/
 *.zip
 .DS_Store
 Thumbs.db
+/data/
+/frontend/dist/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.log
