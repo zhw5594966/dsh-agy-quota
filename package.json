@@ -32,7 +32,7 @@
   },
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check probe.mjs && node --check quota-core.mjs",
-    "test": "node --test --test-isolation=none quota-core.test.mjs probe.test.mjs host.test.mjs client.test.mjs",
+    "test": "node --test quota-core.test.mjs probe.test.mjs host.test.mjs client.test.mjs",
     "pack:bundle": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && npm pack --pack-destination dist"
   },
   "exports": {
