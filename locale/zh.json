@@ -1,0 +1,1 @@
+{"meta":{"title":"Antigravity 额度","description":"在设置或输入框旁查看本机运行中的 Antigravity ACP worker 额度。使用只读本地回环 RPC；请先发起 Antigravity 对话再刷新。仅支持 Windows ACP worker，不使用 OAuth。","detail":"docs/DETAIL.zh.md"}}

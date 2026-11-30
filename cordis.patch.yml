@@ -1,0 +1,4 @@
+- insert:
+    - id: agy-quota
+      name: 'dsh-agy-quota'
+      config: {}

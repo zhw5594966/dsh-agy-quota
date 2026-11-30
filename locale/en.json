@@ -1,0 +1,1 @@
+{"meta":{"title":"Antigravity quota","description":"View quota from a running local Antigravity ACP worker in Settings or beside the composer. Uses read-only loopback RPC; start an Antigravity conversation before refreshing. Windows ACP workers only; no OAuth.","detail":"docs/DETAIL.md"}}

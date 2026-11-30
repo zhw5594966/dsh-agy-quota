@@ -1,0 +1,76 @@
+{
+  "name": "dsh-agy-quota",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "author": "zhw5594966",
+  "description": "Local read-only Antigravity ACP quota indicator for DeepSeek Harness",
+  "homepage": "https://github.com/zhw5594966/dsh-agy-quota#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhw5594966/dsh-agy-quota.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zhw5594966/dsh-agy-quota/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "cordis",
+    "cordis-plugin",
+    "deepseek-harness",
+    "dsh",
+    "antigravity",
+    "quota"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./index.js",
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.2-rc.5 <0.2.3-0"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check probe.mjs && node --check quota-core.mjs",
+    "test": "node --test --test-isolation=none quota-core.test.mjs probe.test.mjs host.test.mjs client.test.mjs",
+    "pack:bundle": "pnpm pack --pack-destination dist"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "probe.mjs",
+    "quota-core.mjs",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}
