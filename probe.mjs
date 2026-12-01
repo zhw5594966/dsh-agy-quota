@@ -1,5 +1,8 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { parseQuotaSummary } from './quota-core.mjs';
 
 // Only tokenless ACP workers are queried. Other server types require authenticated
@@ -49,14 +52,89 @@ export async function probe({ find = discover, call = callLocal } = {}) {
   try { return await Promise.any(attempts); }
   catch { return { status: 'unavailable', reason: 'rpc-unavailable', source: 'agy-acp-worker', windows: [] }; }
 }
-export function cachedProbe(run = probe, ttlMs = 45000, clock = Date.now) {
-  let last, expiry = 0, pending;
+const PLAN_RE = /^(free|pro|ultra|enterprise|teams|standard|paid)$/i;
+export function defaultCachePath() {
+  const base = process.env.DSH_PROFILE_DIR || path.join(os.homedir(), '.dsh');
+  return path.join(base, 'cache', 'dsh-agy-quota-snapshot.json');
+}
+export function sanitizeSnapshot(value) {
+  if (!value || typeof value !== 'object' || value.status !== 'ok') return null;
+  if (typeof value.updatedAt !== 'string' || !Number.isFinite(Date.parse(value.updatedAt))) return null;
+  const rawWindows = Array.isArray(value.windows) ? value.windows.slice(0, 100) : [];
+  const windows = [];
+  for (const w of rawWindows) {
+    if (!w || typeof w !== 'object' || typeof w.name !== 'string' || !['session', 'weekly'].includes(w.kind)) continue;
+    const remaining = typeof w.remainingFraction === 'number' && Number.isFinite(w.remainingFraction)
+      ? Math.max(0, Math.min(1, w.remainingFraction))
+      : null;
+    const resetTime = typeof w.resetTime === 'string' && Number.isFinite(Date.parse(w.resetTime))
+      ? new Date(w.resetTime).toISOString()
+      : null;
+    windows.push({ name: w.name.slice(0, 80), kind: w.kind, remainingFraction: remaining, resetTime });
+  }
+  if (!windows.some(w => w.remainingFraction !== null)) return null;
+  const plan = typeof value.plan === 'string' && PLAN_RE.test(value.plan) ? value.plan : null;
+  return {
+    status: 'ok',
+    reason: null,
+    source: 'agy-acp-worker',
+    plan,
+    updatedAt: new Date(value.updatedAt).toISOString(),
+    windows,
+    stale: false,
+    staleReason: null
+  };
+}
+async function readCachedSnapshot(cacheFile) {
+  if (!cacheFile) return null;
+  try {
+    return sanitizeSnapshot(JSON.parse(await fs.readFile(cacheFile, 'utf8')));
+  } catch {
+    return null;
+  }
+}
+async function writeCachedSnapshot(cacheFile, snapshot) {
+  if (!cacheFile || !snapshot) return;
+  try {
+    await fs.mkdir(path.dirname(cacheFile), { recursive: true });
+    const tmp = `${cacheFile}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(snapshot), 'utf8');
+    await fs.rename(tmp, cacheFile);
+  } catch {}
+}
+export function cachedProbe(run = probe, ttlMs = 45000, clock = Date.now, { cacheFile = null } = {}) {
+  let last, lastGood, loadedDisk = false, expiry = 0, pending;
   return ({ refresh = false } = {}) => {
     if (pending) return pending;
     if (!refresh && last && clock() < expiry) return Promise.resolve(last);
-    pending = Promise.resolve().then(run).catch(() => ({ status: 'unavailable', reason: 'discovery-failed', source: 'agy-acp-worker', windows: [] })).then(value => {
-      last = value; expiry = clock() + (value.status === 'ok' ? ttlMs : 10000); return value;
-    }).finally(() => { pending = null; });
+    pending = (async () => {
+      if (!loadedDisk) {
+        loadedDisk = true;
+        lastGood = await readCachedSnapshot(cacheFile);
+      }
+      let value;
+      try {
+        value = await run();
+      } catch {
+        value = { status: 'unavailable', reason: 'discovery-failed', source: 'agy-acp-worker', windows: [] };
+      }
+      const clean = sanitizeSnapshot(value);
+      if (clean) {
+        lastGood = clean;
+        last = clean;
+        expiry = clock() + ttlMs;
+        await writeCachedSnapshot(cacheFile, clean);
+        return clean;
+      }
+      if (lastGood) {
+        last = { ...lastGood, stale: true, staleReason: value?.reason || 'discovery-failed' };
+        expiry = clock() + Math.min(ttlMs, 10000);
+        return last;
+      }
+      last = value;
+      expiry = clock() + 10000;
+      return value;
+    })().finally(() => { pending = null; });
     return pending;
   };
 }

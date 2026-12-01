@@ -40,6 +40,7 @@ dsh plugin --profile web add github:zhw5594966/dsh-agy-quota
 ## 功能特性
 
 - **输入框旁紧凑指示器**：在对话输入框右侧（`conversation.input.right`）展示当前最低剩余额度百分比与状态圆点（绿 / 黄 / 红），点击展开详情弹窗，支持手动刷新、`Escape` 关闭与点击外部自动收起。
+- **离线/空闲快照缓存**：成功读取额度后自动将白名单过滤后的快照持久化到本地缓存；当本地 ACP worker 空闲退出、手动刷新或重启 DSH 时，继续保留并展示上次额度（标注「已缓存」与上次更新时间），待下次使用 Antigravity 时自动恢复实时刷新。
 - **独立设置页与插件配置面板**：在 **设置 → Antigravity 额度**（`settings.section`）以及插件详情配置页（`plugins.bundle.config`）中查看各模型分组的 **5 小时（Session）** 与 **每周（Weekly）** 额度进度条、重置倒计时与计划名称。
 - **可配置显示策略**：
   - 显示模式：仅在 Antigravity 会话中显示（默认），或始终显示。
@@ -50,14 +51,15 @@ dsh plugin --profile web add github:zhw5594966/dsh-agy-quota
 
 | 项目 | 说明 |
 | --- | --- |
+| **插件分类（DSH Plugin Hub）** | `UI & Experience`（`interface`） |
 | **DeepSeek Harness 版本** | `>=0.2.2-rc.5 <0.2.3-0`（见 `package.json` 的 `engines.dsh`） |
 | **支持 Profile** | `desktop`、`web`（需要 Web UI 与 `connection` / `slots` / `locale` / `modelDirectories`） |
 | **操作系统** | 当前仅支持 **Windows** 本机运行的 `agy.exe acp --worker` 进程 |
 | **网络与权限** | 仅向本机回环地址 `127.0.0.1` 发送只读 RPC；无外部网络请求、无 OAuth 登录 |
-| **数据与隐私** | 主机端采用严格白名单投影，不向浏览器传递任何凭证、Token 或原始账号信息 |
+| **数据与隐私** | 主机端采用严格白名单投影，本地缓存仅保存脱敏后的额度百分比与重置时间，不保存也不向浏览器传递任何凭证、Token 或原始账号信息 |
 | **停用影响** | 关闭或卸载插件后，仅移除输入框指示器与设置页分区，不修改任何会话或模型配置 |
 
-> **使用提示**：若本机尚未运行 Antigravity ACP worker，插件会显示暂不可用；先发起一次 Antigravity 模型对话，再点击刷新即可读取额度。
+> **使用提示**：首次使用若本机尚未运行 Antigravity ACP worker，先发起一次 Antigravity 模型对话再点击刷新即可读取额度；之后即使 worker 退出或重启 DSH，也会保留并展示最近一次缓存的额度。
 
 ## 目录结构
 

@@ -1,7 +1,7 @@
-import { cachedProbe } from './probe.mjs';
+import { cachedProbe, defaultCachePath, probe } from './probe.mjs';
 
 export function apply(ctx, config = {}) {
-  const get = cachedProbe();
+  const get = cachedProbe(probe, 45000, Date.now, { cacheFile: defaultCachePath() });
   const preferences = () => ({ mode: config.mode === 'always' ? 'always' : 'agy', interval: [30, 60, 120, 300].includes(config.interval) ? config.interval : 60 });
   async function dispatch(endpoint, payload) {
     if (endpoint === 'status') return { ok: true, value: { snapshot: await get(), preferences: preferences() } };
